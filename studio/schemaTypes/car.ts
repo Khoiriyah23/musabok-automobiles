@@ -1,0 +1,167 @@
+import {defineArrayMember, defineField, defineType} from 'sanity'
+
+const nextYear = new Date().getFullYear() + 1
+
+export const car = defineType({
+  name: 'car',
+  title: 'Car for sale',
+  type: 'document',
+  groups: [
+    {name: 'main', title: 'Main', default: true},
+    {name: 'photos', title: 'Photos'},
+    {name: 'details', title: 'Details'},
+  ],
+  fields: [
+    defineField({
+      name: 'make',
+      title: 'Make',
+      description: 'For example: Toyota',
+      type: 'string',
+      group: 'main',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'model',
+      title: 'Model',
+      description: 'For example: Camry XLE',
+      type: 'string',
+      group: 'main',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'year',
+      title: 'Year',
+      type: 'number',
+      group: 'main',
+      validation: (rule) => rule.required().integer().min(1980).max(nextYear),
+    }),
+    defineField({
+      name: 'slug',
+      title: 'Web address',
+      description: 'Press Generate. Do not change it after the car is published.',
+      type: 'slug',
+      group: 'main',
+      options: {source: (doc) => [doc.make, doc.model, doc.year].filter(Boolean).join(' ')},
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'price',
+      title: 'Price (₦)',
+      description: 'Numbers only, no commas',
+      type: 'number',
+      group: 'main',
+      validation: (rule) => rule.required().integer().positive(),
+    }),
+    defineField({
+      name: 'status',
+      title: 'Status',
+      type: 'string',
+      group: 'main',
+      options: {
+        list: [
+          {title: 'Available', value: 'available'},
+          {title: 'Reserved', value: 'reserved'},
+          {title: 'Sold', value: 'sold'},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'available',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'photos',
+      title: 'Photos',
+      description: 'The first photo is the main one. Drag to reorder.',
+      type: 'array',
+      group: 'photos',
+      of: [
+        defineArrayMember({
+          type: 'image',
+          options: {hotspot: true},
+          fields: [
+            defineField({
+              name: 'view',
+              title: 'What does it show?',
+              type: 'string',
+              options: {list: ['Front', 'Side', 'Back', 'Cabin', 'Engine', 'Wheel', 'Boot']},
+              validation: (rule) => rule.required(),
+            }),
+          ],
+        }),
+      ],
+      validation: (rule) => rule.required().min(1),
+    }),
+    defineField({
+      name: 'mileage',
+      title: 'Mileage (km)',
+      type: 'number',
+      group: 'details',
+      validation: (rule) => rule.integer().min(0),
+    }),
+    defineField({
+      name: 'gearbox',
+      title: 'Gearbox',
+      type: 'string',
+      group: 'details',
+      options: {list: ['Automatic', 'Manual'], layout: 'radio', direction: 'horizontal'},
+      initialValue: 'Automatic',
+    }),
+    defineField({
+      name: 'fuel',
+      title: 'Fuel',
+      type: 'string',
+      group: 'details',
+      options: {list: ['Petrol', 'Diesel', 'Hybrid', 'Electric']},
+    }),
+    defineField({
+      name: 'engine',
+      title: 'Engine',
+      description: 'For example: 2.5-litre',
+      type: 'string',
+      group: 'details',
+    }),
+    defineField({
+      name: 'power',
+      title: 'Power (hp)',
+      type: 'number',
+      group: 'details',
+      validation: (rule) => rule.integer().positive(),
+    }),
+    defineField({
+      name: 'body',
+      title: 'Body type',
+      type: 'string',
+      group: 'details',
+      options: {list: ['Saloon', 'SUV', 'Hatchback', 'Estate', 'Coupé', 'Pickup', 'Van']},
+    }),
+    defineField({
+      name: 'colour',
+      title: 'Colour',
+      type: 'string',
+      group: 'details',
+    }),
+    defineField({
+      name: 'seats',
+      title: 'Seats',
+      type: 'number',
+      group: 'details',
+      validation: (rule) => rule.integer().min(2).max(18),
+    }),
+    defineField({
+      name: 'description',
+      title: 'Description',
+      type: 'text',
+      rows: 5,
+      group: 'details',
+    }),
+  ],
+  preview: {
+    select: {make: 'make', model: 'model', year: 'year', status: 'status', media: 'photos.0'},
+    prepare: ({make, model, year, status, media}) => ({
+      title: [make, model, year].filter(Boolean).join(' ') || 'New car',
+      subtitle: status,
+      media,
+    }),
+  },
+})
