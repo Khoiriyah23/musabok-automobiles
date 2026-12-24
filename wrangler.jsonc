@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "musabok-automobiles",
+  // Musabok's Cloudflare account
+  "account_id": "6308eaee9f26e30a814d3337067f72e8",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-03",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
