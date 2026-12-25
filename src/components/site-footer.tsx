@@ -1,3 +1,5 @@
+import { whatsapp } from "@/lib/contact";
+
 export function SiteFooter() {
   return (
     <footer className="mt-auto bg-night text-white">
@@ -13,7 +15,7 @@ export function SiteFooter() {
           <h2 className="text-2xl">Contact</h2>
           <p className="mt-3 text-white/75">Ibadan, Oyo State</p>
           <a
-            href="https://wa.me/19173658073"
+            href={whatsapp("Hello, I am on your website and I have a question about your cars.")}
             className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-white"
           >
             WhatsApp +1 (917) 365-8073

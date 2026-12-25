@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- the hero needs a different crop per screen size */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { whatsapp } from "@/lib/contact";
 import styles from "./home.module.css";
 
 // Sample photo from Unsplash: replace with the client's showroom
@@ -180,7 +181,7 @@ export function HomeStage({ children }: { children: ReactNode }) {
             Buy a car
           </a>
           <a
-            href="https://wa.me/19173658073"
+            href={whatsapp("Hello, I am on your website and I have a question about your cars.")}
             className="flex min-h-13 flex-1 items-center justify-center rounded-lg border border-white/70 bg-night/45"
           >
             WhatsApp us
