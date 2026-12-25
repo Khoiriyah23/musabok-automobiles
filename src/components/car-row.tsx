@@ -39,7 +39,7 @@ export function CarRow({ cars }: { cars: CarListItem[] }) {
 
   return (
     <>
-      <ul ref={rowRef} onScroll={onScroll} className={styles.row} tabIndex={0} aria-label="Latest cars">
+      <ul ref={rowRef} onScroll={onScroll} className={styles.row} aria-label="Latest cars">
         {cars.map((car, index) => (
           <li key={car.slug} className={styles.car} data-active={index === active}>
             <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-line">

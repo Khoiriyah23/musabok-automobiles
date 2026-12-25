@@ -8,15 +8,25 @@ import styles from "./home.module.css";
 const PHOTO = "https://images.unsplash.com/photo-1765520853246-7c455af9f73f";
 const LARGE = `${PHOTO}?w=2400&q=80&auto=format`;
 
-const TILT = 6; // how far the panel leans as it enters, in degrees
-const SHIFT = 40; // how far in from the left it starts, in px
 const SHRINK = 0.2; // how much smaller the hero gets
 const DROP = 5; // how far the hero sinks, in % of its height
-const CORNER = 32; // hero corner radius, in px
-// When each set of lights goes off: 0 = top of page, 1 = panel arrived
-const LIGHTS_OFF = { room: 0.08, rest: 0.2, mid: 0.32 };
+const FOLLOW = 70; // how softly the scene follows the scroll, in ms. Higher = softer
+// When each set of lights fades, from start to end: 0 = top of page, 1 = panel arrived
+const FADE = { room: [0.04, 0.2], rest: [0.14, 0.3], mid: [0.26, 0.42] };
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
+
+function SmallerPhotos() {
+  return (
+    <>
+      <source
+        media="(max-width: 760px)"
+        srcSet={`${PHOTO}?w=900&h=1600&fit=crop&q=70&auto=format`}
+      />
+      <source media="(pointer: coarse)" srcSet={`${PHOTO}?w=1600&q=75&auto=format`} />
+    </>
+  );
+}
 
 export function HomeStage({ children }: { children: ReactNode }) {
   const heroRef = useRef<HTMLElement>(null);
@@ -39,60 +49,91 @@ export function HomeStage({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Leaving: the lights go off, and the panel straightens as it rises over the hero
+  // Leaving: the lights fade, and the panel straightens as it rises over the hero.
+  // Hero and panel are both pinned, so only this effect moves them, up or down.
   useEffect(() => {
     const hero = heroRef.current!;
     const panel = panelRef.current!;
     const arrive = arriveRef.current!;
     const lamps = { room: roomRef.current!, rest: restRef.current!, mid: midRef.current! };
-    const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const light = matchMedia("(max-width: 760px), (pointer: coarse)"); // same rule as the CSS
+    const plain = matchMedia("(prefers-reduced-motion: reduce)"); // normal scrolling, no effect
+    let run = 1; // how far to scroll until the panel has arrived
+    let height = 0; // how far the panel climbs
+    let lean = 0; // --tilt and --shift from the CSS
+    let shift = 0;
+    let now = 0; // where the scene is: 0 = top of page, 1 = panel arrived
+    let frame = 0;
+    let last = 0;
 
-    const update = () => {
+    const draw = () => {
+      const k = 1 - now;
+      const y = height * k * (1.7 - 0.7 * k); // leaves at scroll speed, then slows down
+      const e = 1 - k ** 1.7;
+      const tilt = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
+      hero.style.transform = `translateY(${DROP * e}%) scale(${1 - SHRINK * e})`;
+      panel.style.transform = k
+        ? `translate(${shift * tilt}px, ${y}px) rotate(${lean * tilt}deg)`
+        : "none";
+      for (const name of ["room", "rest", "mid"] as const) {
+        const [from, to] = FADE[name];
+        const lit = 1 - clamp((now - from) / (to - from));
+        lamps[name].style.setProperty("--lit", String(name === "room" ? 0.07 + 0.93 * lit : lit));
+      }
+      hero.inert = now > 0.95;
+      hero.toggleAttribute("data-over-hero", y >= 36);
+    };
+
+    const step = (time: number) => {
+      const target = clamp(scrollY / run);
+      const passed = last ? Math.min(50, time - last) : 16;
+      last = time;
+      now += (target - now) * (1 - Math.exp(-passed / FOLLOW));
+      const done = Math.abs(target - now) < 0.0005;
+      if (done) now = target;
+      draw();
+      frame = done ? 0 : requestAnimationFrame(step);
+    };
+
+    const onScroll = () => {
       if (!panel.isConnected) return; // already left the page
-      const y = panel.offsetTop - scrollY;
-      if (light.matches) {
+      if (plain.matches) {
+        const y = arrive.offsetTop - scrollY;
         hero.inert = y < 40;
         hero.toggleAttribute("data-over-hero", y >= 36);
+      } else if (!frame) {
+        last = 0;
+        frame = requestAnimationFrame(step);
+      }
+    };
+
+    // First load, window resized or tablet rotated: measure, then go straight to the right place
+    const measure = () => {
+      if (!panel.isConnected) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (plain.matches) {
+        for (const el of [hero, panel, ...Object.values(lamps)]) el.removeAttribute("style");
+        onScroll();
         return;
       }
-      const p = clamp(1 - y / panel.offsetTop);
-      const e = calm.matches ? 0 : 1 - (1 - p) ** 1.7;
-      hero.style.transform = e ? `translateY(${DROP * e}%) scale(${1 - SHRINK * e})` : "none";
-      hero.style.borderRadius = `${Math.min(1, e * 3) * CORNER}px`;
-      for (const name of ["room", "rest", "mid"] as const) {
-        const off = !calm.matches && p > LIGHTS_OFF[name];
-        lamps[name].style.setProperty("--lit", off ? (name === "room" ? "0.07" : "0") : "1");
-      }
-
-      const k = clamp(y / panel.offsetTop);
-      const tilt = calm.matches ? 0 : k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
-      const extra = parseFloat(getComputedStyle(arrive).marginTop) + 28;
-      const lift = k * extra; // the panel climbs slower than the scroll
-      panel.style.translate = lift ? `0 ${-lift}px` : "none";
-      panel.style.transform =
-        tilt > 0.001 ? `translateX(${SHIFT * tilt}px) rotate(${TILT * tilt}deg)` : "none";
-      hero.inert = p > 0.95;
-      hero.toggleAttribute("data-over-hero", y - lift >= 36);
+      run = arrive.offsetTop;
+      height = hero.offsetHeight - 28;
+      const css = getComputedStyle(panel);
+      lean = parseFloat(css.getPropertyValue("--tilt"));
+      shift = parseFloat(css.getPropertyValue("--shift"));
+      now = clamp(scrollY / run);
+      draw();
     };
 
-    // Window resized or tablet rotated: clear what the desktop effect set
-    const reset = () => {
-      for (const el of [hero, panel, ...Object.values(lamps)]) el.removeAttribute("style");
-      update();
-    };
-
-    update();
-    const size = new ResizeObserver(update);
+    const size = new ResizeObserver(measure);
     size.observe(hero);
-    addEventListener("scroll", update, { passive: true });
-    light.addEventListener("change", reset);
-    calm.addEventListener("change", reset);
+    addEventListener("scroll", onScroll, { passive: true });
+    plain.addEventListener("change", measure);
     return () => {
+      cancelAnimationFrame(frame);
       size.disconnect();
-      removeEventListener("scroll", update);
-      light.removeEventListener("change", reset);
-      calm.removeEventListener("change", reset);
+      removeEventListener("scroll", onScroll);
+      plain.removeEventListener("change", measure);
     };
   }, []);
 
@@ -106,11 +147,7 @@ export function HomeStage({ children }: { children: ReactNode }) {
         </svg>
         <div className={styles.shot}>
           <picture>
-            <source
-              media="(max-width: 760px)"
-              srcSet={`${PHOTO}?w=900&h=1600&fit=crop&q=70&auto=format`}
-            />
-            <source media="(pointer: coarse)" srcSet={`${PHOTO}?w=1600&q=75&auto=format`} />
+            <SmallerPhotos />
             <img
               ref={roomRef}
               className={styles.room}
@@ -120,7 +157,10 @@ export function HomeStage({ children }: { children: ReactNode }) {
               onAnimationEnd={() => setLights("on")}
             />
           </picture>
-          <img ref={midRef} className={styles.mid} src={LARGE} alt="" loading="lazy" />
+          <picture>
+            <SmallerPhotos />
+            <img ref={midRef} className={styles.mid} src={LARGE} alt="" />
+          </picture>
           <img ref={restRef} className={styles.rest} src={LARGE} alt="" loading="lazy" />
         </div>
         <h1 className="sr-only">Musabok Automobiles: Tokunbo cars for sale in Ibadan</h1>
