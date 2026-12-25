@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CarCard } from "@/components/car-card";
 import { CarStage } from "@/components/car-stage";
+import { ShareButton } from "@/components/share-button";
 import { whatsapp } from "@/lib/contact";
 import { naira } from "@/lib/format";
+import { siteUrl } from "@/lib/site";
 import { getCar, getCarsForSale } from "@/sanity/cars";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -39,6 +41,7 @@ export default async function CarPage({ params }: Props) {
 
   const name = `${car.make} ${car.model}`;
   const about = `the ${name} ${car.year} (${naira(car.price)})`;
+  const link = `${siteUrl}/cars/${slug}`; // WhatsApp turns this into a photo of the car
   const sold = car.status === "sold";
   const others = cars.filter((other) => other.slug !== slug).slice(0, 3);
   const mileage = car.mileage === null ? null : `${car.mileage.toLocaleString("en-NG")} km`;
@@ -81,8 +84,8 @@ export default async function CarPage({ params }: Props) {
           <a
             href={whatsapp(
               sold
-                ? `Hello, I saw ${about} on your website. It is sold. Can you find one like it for me?`
-                : `Hello, I am interested in ${about} on your website.`,
+                ? `Hello, I saw ${about} on your website. It is sold. Can you find one like it for me?\n${link}`
+                : `Hello, I am interested in ${about} on your website.\n${link}`,
             )}
             className="inline-flex min-h-13 items-center justify-center rounded-lg bg-ink px-6 text-white"
           >
@@ -90,12 +93,13 @@ export default async function CarPage({ params }: Props) {
           </a>
           {car.status === "available" && (
             <a
-              href={whatsapp(`Hello, can I pay in parts for ${about} on your website?`)}
+              href={whatsapp(`Hello, can I pay in parts for ${about} on your website?\n${link}`)}
               className="inline-flex min-h-13 items-center justify-center rounded-lg bg-line px-6"
             >
               Ask about part payment
             </a>
           )}
+          <ShareButton title={`${name} ${car.year}`} url={link} />
           <p className="border-t border-line pt-4 text-muted">
             {sold ? "We also find cars on request." : "See the car in Ibadan before you pay."}
           </p>
