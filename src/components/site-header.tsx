@@ -8,9 +8,12 @@ export function SiteHeader() {
   return (
     <header className="site-header sticky top-0 z-10 bg-panel">
       <div className="grid h-18 grid-cols-[1fr_auto_1fr] items-center gap-3 px-(--gutter)">
-        <nav aria-label="Cars">
+        <nav aria-label="Cars" className="flex gap-3 sm:gap-6">
           <Link href="/cars" className={linkClass}>
-            Buy a car
+            Buy<span className="hidden md:inline">&nbsp;a car</span>
+          </Link>
+          <Link href="/rent" className={linkClass}>
+            Rent<span className="hidden md:inline">&nbsp;a car</span>
           </Link>
         </nav>
         <HomeLink className="text-center text-xl leading-none sm:text-3xl">

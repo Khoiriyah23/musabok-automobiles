@@ -10,7 +10,9 @@ type Props = {
   name: string;
   subtitle: string;
   price: string;
-  status: Car["status"];
+  status?: Car["status"];
+  button?: string; // instead of the usual text for the status
+  back?: { href: string; label: string };
   numbers: [label: string, value: string][];
   photos: CarPhoto[];
 };
@@ -23,7 +25,16 @@ const buttons = {
 
 const size = (url: string, width: number) => `${url}?w=${width}&fit=max&q=80&auto=format`;
 
-export function CarStage({ name, subtitle, price, status, numbers, photos }: Props) {
+export function CarStage({
+  name,
+  subtitle,
+  price,
+  status = "available",
+  button = buttons[status],
+  back = { href: "/cars", label: "All cars" },
+  numbers,
+  photos,
+}: Props) {
   const stageRef = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState(0);
   const photo = photos[current];
@@ -64,13 +75,13 @@ export function CarStage({ name, subtitle, price, status, numbers, photos }: Pro
 
       <div className={styles.title}>
         <Link
-          href="/cars"
+          href={back.href}
           className="inline-flex min-h-11 items-center gap-2 underline-offset-[6px] hover:underline"
         >
           <svg viewBox="0 0 24 24" className="w-5 fill-none stroke-current" aria-hidden="true">
             <path d="M20 12H4m6-6-6 6 6 6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          All cars
+          {back.label}
         </Link>
         <h1>
           {/* Break between words only, so "Mercedes-Benz" stays on one line */}
@@ -121,7 +132,7 @@ export function CarStage({ name, subtitle, price, status, numbers, photos }: Pro
             href="#deal"
             className="inline-flex min-h-13 items-center rounded-lg bg-white px-6 whitespace-nowrap text-ink"
           >
-            {buttons[status]}
+            {button}
           </a>
         </div>
       </div>
