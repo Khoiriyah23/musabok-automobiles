@@ -1,9 +1,19 @@
-/* --extra: more scrolling before the cars arrive. Higher = slower. */
+/* --run: how far to scroll until the cars have arrived. Higher = slower. */
 .stage {
-  --extra: 150vh;
+  --hero: max(100svh, 540px);
+  --run: calc(var(--hero) + 150svh);
+  --tilt: 6deg; /* how far the cars panel leans as it enters */
+  --shift: 40px; /* how far in from the left it starts */
   --tab-h: 46px;
+  position: relative;
   overflow: clip;
   background: var(--color-night);
+}
+/* The scrolling distance: hero and panel stay pinned while it passes */
+.stage::after {
+  content: "";
+  display: block;
+  height: var(--run);
 }
 
 /* Hero: stays pinned while the panel covers it */
@@ -11,14 +21,11 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 100vh;
-  height: 100svh;
-  min-height: 540px;
+  height: var(--hero);
   overflow: hidden;
   color: #fff;
   transform-origin: 50% 0;
   will-change: transform;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hero::after {
   content: "";
@@ -43,7 +50,7 @@
   max-width: none;
   object-fit: cover;
   opacity: var(--lit, 1);
-  transition: opacity 0.55s ease-out;
+  will-change: opacity;
 }
 .mid {
   mask-image: radial-gradient(17% 26% at 49.9% 76%, #000 30%, transparent);
@@ -98,20 +105,23 @@
 
 /* Panel with folder tab */
 .arrive {
-  margin-top: calc(var(--extra) - 28px);
+  position: absolute;
+  top: var(--run);
 }
 .panel {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 2;
+  margin-top: calc(-1 * var(--hero));
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100svh;
   padding: 116px 0 48px;
   background: var(--color-panel);
+  transform: translate(var(--shift), calc(var(--hero) - 28px)) rotate(var(--tilt)); /* start, until the script runs */
   transform-origin: 0 0;
   will-change: transform;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .tab {
   position: absolute;
@@ -160,6 +170,10 @@
   transform: none;
 }
 
+/* Mouse and trackpad: only the arrows move the row. Otherwise it catches the page's scroll. */
+@media (hover: hover) and (pointer: fine) {
+  .row { overflow: hidden; }
+}
 @media (min-width: 1001px) {
   .actions { display: none; }
 }
@@ -167,39 +181,26 @@
   .car { transform: scale(0.92); }
 }
 
-/* Phones and tablets: normal scrolling. The browser runs the effect, not the script. */
-@media (max-width: 760px), (pointer: coarse) {
-  .stage { --extra: 0px; }
-  .hero, .panel { transition: none; will-change: auto; }
-  .shot .mid, .shot .rest { display: none; }
-  .hero[data-lights="opening"] .room { animation: room 1.2s 0.1s ease-out both; }
-  @supports (animation-timeline: view()) {
-    .hero .shot,
-    .hero[data-lights="opening"] .shot {
-      animation: dim linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 80svh;
-    }
-    .panel {
-      animation: level linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 85%;
-    }
-  }
-}
+/* Phones: shorter scroll, gentler lean, and only the middle car has its own lights */
 @media (max-width: 760px) {
+  .stage {
+    --run: calc(var(--hero) + 80svh);
+    --tilt: 5deg;
+    --shift: 20px;
+  }
   .shot { width: 100%; height: 100%; aspect-ratio: auto; }
-}
-@keyframes dim {
-  to { opacity: 0.15; }
-}
-@keyframes level {
-  from { transform: translateX(12px) rotate(3deg); }
-  to { transform: none; }
+  .rest { display: none; }
+  .mid { mask-image: radial-gradient(24svh 17svh at 50% 73%, #000 45%, transparent); }
 }
 
+/* Visitors who ask for less motion, or have no JavaScript: normal scrolling, no effect */
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .stage::after { display: none; }
+  .hero, .shot img { will-change: auto; }
+  .arrive { top: calc(var(--hero) - 28px); }
+  .panel { position: relative; margin-top: -28px; transform: none; will-change: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .stage { --extra: 0px; }
   .stage .shot, .stage .shot img, .stage .panel { animation: none !important; }
-  .hero, .panel, .shot img, .car { transition: none; }
+  .car { transition: none; }
 }

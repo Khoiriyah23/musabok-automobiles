@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HomeLink } from "./home-link";
 
 const linkClass =
   "inline-flex min-h-11 items-center whitespace-nowrap underline-offset-[6px] hover:underline sm:text-lg";
@@ -12,9 +13,9 @@ export function SiteHeader() {
             Buy a car
           </Link>
         </nav>
-        <Link href="/" className="text-center text-xl leading-none sm:text-3xl">
+        <HomeLink className="text-center text-xl leading-none sm:text-3xl">
           Musabok Automobiles
-        </Link>
+        </HomeLink>
         <nav aria-label="Company" className="flex justify-end">
           <a href="#contact" className={linkClass}>
             Contact
