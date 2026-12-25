@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CarListItem } from "@/sanity/cars";
 import styles from "./home.module.css";
@@ -41,7 +42,7 @@ export function CarRow({ cars }: { cars: CarListItem[] }) {
     <>
       <ul ref={rowRef} onScroll={onScroll} className={styles.row} aria-label="Latest cars">
         {cars.map((car, index) => (
-          <li key={car.slug} className={styles.car} data-active={index === active}>
+          <li key={car.slug} className={`${styles.car} relative`} data-active={index === active}>
             <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-line">
               {car.photo && (
                 <Image
@@ -60,7 +61,9 @@ export function CarRow({ cars }: { cars: CarListItem[] }) {
             </div>
             <div className="mt-4 flex items-baseline justify-between gap-3">
               <h3 className="text-xl sm:text-2xl">
-                {car.make} {car.model}
+                <Link href={`/cars/${car.slug}`} className="after:absolute after:inset-0">
+                  {car.make} {car.model}
+                </Link>
               </h3>
               <p className="text-xl whitespace-nowrap sm:text-2xl">
                 ₦{car.price.toLocaleString("en-NG")}

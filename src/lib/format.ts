@@ -1,0 +1,1 @@
+export const naira = (amount: number) => `₦${amount.toLocaleString("en-NG")}`;
