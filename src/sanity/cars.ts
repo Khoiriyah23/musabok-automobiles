@@ -8,6 +8,8 @@ export type CarListItem = {
   price: number;
   status: "available" | "reserved";
   photo: string | null;
+  colour: string | null;
+  gearbox: string | null;
 };
 
 const carsForSaleQuery = `*[_type == "car" && status != "sold"] | order(_createdAt desc) {
@@ -17,7 +19,9 @@ const carsForSaleQuery = `*[_type == "car" && status != "sold"] | order(_created
   year,
   price,
   status,
-  "photo": photos[0].asset->url
+  "photo": photos[0].asset->url,
+  colour,
+  gearbox
 }`;
 
 export function getCarsForSale() {
