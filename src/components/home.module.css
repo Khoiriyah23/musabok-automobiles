@@ -4,6 +4,7 @@
   --run: calc(var(--hero) + 150svh);
   --tilt: 6deg; /* how far the cars panel leans as it enters */
   --shift: 40px; /* how far in from the left it starts */
+  --shrink: 0.2; /* how much smaller the hero gets */
   --tab-h: 46px;
   position: relative;
   overflow: clip;
@@ -181,12 +182,13 @@
   .car { transform: scale(0.92); }
 }
 
-/* Phones: shorter scroll, gentler lean, and only the middle car has its own lights */
+/* Phones: shorter scroll, gentler lean, no shrinking, and only the middle car has its own lights */
 @media (max-width: 760px) {
   .stage {
-    --run: calc(var(--hero) + 80svh);
+    --run: calc(var(--hero) + 50svh);
     --tilt: 5deg;
     --shift: 20px;
+    --shrink: 0;
   }
   .shot { width: 100%; height: 100%; aspect-ratio: auto; }
   .rest { display: none; }

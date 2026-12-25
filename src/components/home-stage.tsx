@@ -8,9 +8,9 @@ import styles from "./home.module.css";
 const PHOTO = "https://images.unsplash.com/photo-1765520853246-7c455af9f73f";
 const LARGE = `${PHOTO}?w=2400&q=80&auto=format`;
 
-const SHRINK = 0.2; // how much smaller the hero gets
 const DROP = 5; // how far the hero sinks, in % of its height
-const FOLLOW = 70; // how softly the scene follows the scroll, in ms. Higher = softer
+// How softly the scene follows the scroll, in ms. Higher = softer. Fingers need a closer follow
+const FOLLOW = { mouse: 70, touch: 35 };
 // When each set of lights fades, from start to end: 0 = top of page, 1 = panel arrived
 const FADE = { room: [0.04, 0.2], rest: [0.14, 0.3], mid: [0.26, 0.42] };
 
@@ -57,10 +57,13 @@ export function HomeStage({ children }: { children: ReactNode }) {
     const arrive = arriveRef.current!;
     const lamps = { room: roomRef.current!, rest: restRef.current!, mid: midRef.current! };
     const plain = matchMedia("(prefers-reduced-motion: reduce)"); // normal scrolling, no effect
+    const follow = matchMedia("(pointer: coarse)").matches ? FOLLOW.touch : FOLLOW.mouse;
+    const shown: Record<string, string> = {}; // the light levels already on screen
     let run = 1; // how far to scroll until the panel has arrived
     let height = 0; // how far the panel climbs
-    let lean = 0; // --tilt and --shift from the CSS
+    let lean = 0; // --tilt, --shift and --shrink from the CSS
     let shift = 0;
+    let shrink = 0;
     let now = 0; // where the scene is: 0 = top of page, 1 = panel arrived
     let frame = 0;
     let last = 0;
@@ -70,16 +73,19 @@ export function HomeStage({ children }: { children: ReactNode }) {
       const y = height * k * (1.7 - 0.7 * k); // leaves at scroll speed, then slows down
       const e = 1 - k ** 1.7;
       const tilt = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
-      hero.style.transform = `translateY(${DROP * e}%) scale(${1 - SHRINK * e})`;
+      if (shrink) hero.style.transform = `translateY(${DROP * e}%) scale(${1 - shrink * e})`;
       panel.style.transform = k
         ? `translate(${shift * tilt}px, ${y}px) rotate(${lean * tilt}deg)`
         : "none";
       for (const name of ["room", "rest", "mid"] as const) {
         const [from, to] = FADE[name];
         const lit = 1 - clamp((now - from) / (to - from));
-        lamps[name].style.setProperty("--lit", String(name === "room" ? 0.07 + 0.93 * lit : lit));
+        const level = String(name === "room" ? 0.07 + 0.93 * lit : lit);
+        if (shown[name] === level) continue; // nothing new to draw
+        shown[name] = level;
+        lamps[name].style.setProperty("--lit", level);
       }
-      hero.inert = now > 0.95;
+      if (hero.inert !== now > 0.95) hero.inert = now > 0.95;
       hero.toggleAttribute("data-over-hero", y >= 36);
     };
 
@@ -87,7 +93,7 @@ export function HomeStage({ children }: { children: ReactNode }) {
       const target = clamp(scrollY / run);
       const passed = last ? Math.min(50, time - last) : 16;
       last = time;
-      now += (target - now) * (1 - Math.exp(-passed / FOLLOW));
+      now += (target - now) * (1 - Math.exp(-passed / follow));
       const done = Math.abs(target - now) < 0.0005;
       if (done) now = target;
       draw();
@@ -111,8 +117,9 @@ export function HomeStage({ children }: { children: ReactNode }) {
       if (!panel.isConnected) return;
       cancelAnimationFrame(frame);
       frame = 0;
+      for (const el of [hero, panel, ...Object.values(lamps)]) el.removeAttribute("style");
+      for (const name in shown) delete shown[name];
       if (plain.matches) {
-        for (const el of [hero, panel, ...Object.values(lamps)]) el.removeAttribute("style");
         onScroll();
         return;
       }
@@ -121,6 +128,7 @@ export function HomeStage({ children }: { children: ReactNode }) {
       const css = getComputedStyle(panel);
       lean = parseFloat(css.getPropertyValue("--tilt"));
       shift = parseFloat(css.getPropertyValue("--shift"));
+      shrink = parseFloat(css.getPropertyValue("--shrink"));
       now = clamp(scrollY / run);
       draw();
     };
