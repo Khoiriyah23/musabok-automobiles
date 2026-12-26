@@ -23,8 +23,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               {staff.name}, {roles[staff.role].toLowerCase()}
             </p>
           </div>
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center whitespace-nowrap underline-offset-4 hover:underline"
+          >
+            View website
+          </Link>
           <form action={signOut}>
-            <button className="min-h-11 cursor-pointer whitespace-nowrap underline-offset-4 hover:underline">
+                        <button className="min-h-11 cursor-pointer whitespace-nowrap underline-offset-4 hover:underline">
               Sign out
             </button>
           </form>
