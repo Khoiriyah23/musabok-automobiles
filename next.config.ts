@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Off: Cache Components still has open bugs on Cloudflare (OpenNext)
   cacheComponents: false,
+  // Staff photos are sent through the website, one at a time
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   turbopack: {
     rules: {
       "*.css": {
