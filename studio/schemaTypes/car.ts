@@ -47,10 +47,10 @@ export const car = defineType({
     defineField({
       name: 'price',
       title: 'Price (₦)',
-      description: 'Numbers only, no commas',
+      description: 'Numbers only, no commas. Leave empty to show “Ask for the price”.',
       type: 'number',
       group: 'main',
-      validation: (rule) => rule.required().integer().positive(),
+      validation: (rule) => rule.integer().positive(),
     }),
     defineField({
       name: 'status',

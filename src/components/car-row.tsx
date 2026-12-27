@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { priceOrAsk } from "@/lib/format";
 import type { CarListItem } from "@/sanity/cars";
 import styles from "./home.module.css";
 
@@ -66,7 +67,7 @@ export function CarRow({ cars }: { cars: CarListItem[] }) {
                 </Link>
               </h3>
               <p className="text-xl whitespace-nowrap sm:text-2xl">
-                ₦{car.price.toLocaleString("en-NG")}
+                {priceOrAsk(car.price)}
               </p>
             </div>
             <p className="text-muted">

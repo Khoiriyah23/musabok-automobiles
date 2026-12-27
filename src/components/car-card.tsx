@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { naira } from "@/lib/format";
+import { priceOrAsk } from "@/lib/format";
 import type { CarListItem } from "@/sanity/cars";
 
 type Props = { car: CarListItem; heading?: "h2" | "h3"; eager?: boolean };
@@ -32,7 +32,7 @@ export function CarCard({ car, heading: Heading = "h2", eager = false }: Props) 
             {car.make} {car.model}
           </Link>
         </Heading>
-        <p className="text-xl whitespace-nowrap">{naira(car.price)}</p>
+        <p className="text-xl whitespace-nowrap">{priceOrAsk(car.price)}</p>
       </div>
       <p className="text-muted">{car.year}</p>
     </li>

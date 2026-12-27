@@ -6,7 +6,7 @@ export type CarListItem = {
   make: string;
   model: string;
   year: number;
-  price: number;
+  price: number | null; // empty means customers ask for it
   status: "available" | "reserved";
   photo: string | null;
   colour: string | null;
