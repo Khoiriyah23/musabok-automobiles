@@ -4,7 +4,7 @@ import { CarCard } from "@/components/car-card";
 import { CarStage } from "@/components/car-stage";
 import { ShareButton } from "@/components/share-button";
 import { whatsapp } from "@/lib/contact";
-import { naira } from "@/lib/format";
+import { priceOrAsk } from "@/lib/format";
 import { siteUrl } from "@/lib/site";
 import { getCar, getCarsForSale } from "@/sanity/cars";
 
@@ -19,7 +19,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!car) return { title: "Car not found" };
   const title = `${car.make} ${car.model} ${car.year}`;
   const description =
-    car.status === "sold" ? "Sold. Ask us to find one like it." : `${naira(car.price)}. See it in Ibadan.`;
+    car.status === "sold"
+      ? "Sold. Ask us to find one like it."
+      : `${priceOrAsk(car.price)}. See it in Ibadan.`;
   const photo = car.photos[0];
   return {
     title,
@@ -40,7 +42,8 @@ export default async function CarPage({ params }: Props) {
   if (!car) notFound();
 
   const name = `${car.make} ${car.model}`;
-  const about = `the ${name} ${car.year} (${naira(car.price)})`;
+  const price = priceOrAsk(car.price);
+  const about = `the ${name} ${car.year}${car.price === null ? "" : ` (${price})`}`;
   const link = `${siteUrl}/cars/${slug}`; // WhatsApp turns this into a photo of the car
   const sold = car.status === "sold";
   const others = cars.filter((other) => other.slug !== slug).slice(0, 3);
@@ -58,7 +61,7 @@ export default async function CarPage({ params }: Props) {
         key={slug}
         name={name}
         subtitle={["Tokunbo", car.colour?.toLowerCase()].filter(Boolean).join(", ")}
-        price={sold ? "Sold" : naira(car.price)}
+        price={sold ? "Sold" : price}
         status={car.status}
         numbers={filled([
           ["Year", car.year],
@@ -74,7 +77,7 @@ export default async function CarPage({ params }: Props) {
           aria-label="Buy this car"
           className="grid scroll-mt-24 gap-4 rounded-xl bg-card p-6 lg:sticky lg:top-24 lg:order-1"
         >
-          <p className="text-3xl">{sold ? "This car is sold" : naira(car.price)}</p>
+          <p className="text-3xl">{sold ? "This car is sold" : price}</p>
           {car.status === "reserved" && (
             <p>
               <strong className="font-semibold">Reserved.</strong> Another customer is buying this car.
@@ -85,7 +88,7 @@ export default async function CarPage({ params }: Props) {
             href={whatsapp(
               sold
                 ? `Hello, I saw ${about} on your website. It is sold. Can you find one like it for me?\n${link}`
-                : `Hello, I am interested in ${about} on your website.\n${link}`,
+                : `Hello, I am interested in ${about} on your website.${car.price === null ? " How much is it?" : ""}\n${link}`,
             )}
             className="inline-flex min-h-13 items-center justify-center rounded-lg bg-ink px-6 text-white"
           >
@@ -100,9 +103,17 @@ export default async function CarPage({ params }: Props) {
             </a>
           )}
           <ShareButton title={`${name} ${car.year}`} url={link} />
-          <p className="border-t border-line pt-4 text-muted">
-            {sold ? "We also find cars on request." : "See the car in Ibadan before you pay."}
-          </p>
+          <div className="grid gap-2 border-t border-line pt-4 text-muted">
+            {sold ? (
+              <p>We also find cars on request.</p>
+            ) : (
+              <>
+                <p>See the car in Ibadan before you pay. You can bring your own mechanic.</p>
+                <p>It comes with its customs documents.</p>
+                <p>We can deliver it to you for a fee we agree with you first.</p>
+              </>
+            )}
+          </div>
         </aside>
 
         <div>
