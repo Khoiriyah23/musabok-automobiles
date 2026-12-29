@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { shortDate, statuses } from "@/lib/bookings";
 import { requireStaff, staffDatabase } from "@/lib/staff";
 
 export type Result = { error?: string };
@@ -44,8 +45,14 @@ async function save(change: () => Promise<void>): Promise<Result> {
     await change();
   } catch (error) {
     if (error instanceof Mistake) return { error: error.message };
-    const code = (error as { code?: string }).code;
+    const { code, details } = error as { code?: string; details?: string };
     if (code === "42501") return { error: "Your role can't make this change. Ask the owner." };
+    if (code === "CAR01" && details) {
+      return { error: `No car like this is free on ${shortDate(details)}. Choose another date or car.` };
+    }
+    if (code === "23001" || (code === "23503" && details?.includes("still referenced"))) {
+      return { error: "This car has bookings, so it can't be deleted. Hide it instead." };
+    }
     console.error(error);
     return { error: "We couldn't save that. Try again." };
   }
@@ -228,6 +235,89 @@ export async function saveDeposit(form: FormData) {
     await database
       .from("rental_settings")
       .update({ deposit_percent: percent })
+      .eq("id", true)
+      .throwOnError();
+  });
+}
+
+function bookingDetails(form: FormData) {
+  const customer_name = text(form, "customer_name");
+  const customer_phone = text(form, "customer_phone");
+  const car_id = text(form, "car_id");
+  const pickup = text(form, "pickup");
+  const status = text(form, "status");
+  if (!customer_name) throw new Mistake("Enter the customer's name.");
+  if (!/^\+?[\d\s()-]{7,29}$/.test(customer_phone)) {
+    throw new Mistake("Enter a phone number, like 0803 123 4567 or +44 7700 900123.");
+  }
+  if (!car_id) throw new Mistake("Choose a car.");
+  if (!/^20\d\d-\d\d-\d\d$/.test(pickup)) throw new Mistake("Choose the pickup date.");
+  if (!Object.hasOwn(statuses, status)) throw new Mistake("Choose a status.");
+
+  const days = whole(text(form, "days"), "Days", 1, 365);
+  const price = whole(text(form, "price"), "The price", 0, 2_000_000_000);
+  const deposit = whole(text(form, "deposit"), "The deposit", 0, 2_000_000_000) ?? 0;
+  if (days === null) throw new Mistake("Enter the number of days.");
+  if (price === null) throw new Mistake("Enter the price you agreed.");
+  if (deposit > price) throw new Mistake("The deposit can't be more than the price.");
+
+  return {
+    customer_name,
+    customer_phone,
+    car_id,
+    pickup,
+    days,
+    with_driver: text(form, "drive") === "driver",
+    price,
+    deposit,
+    status,
+    notes: text(form, "notes"),
+  };
+}
+
+export async function addBooking(form: FormData): Promise<Result> {
+  await requireStaff("owner", "manager", "bookings");
+  return save(async () => {
+    const details = bookingDetails(form);
+    const database = await staffDatabase();
+    await database.from("bookings").insert(details).throwOnError();
+  });
+}
+
+export async function saveBooking(id: string, form: FormData) {
+  await requireStaff("owner", "manager", "bookings");
+  return save(async () => {
+    const details = bookingDetails(form);
+    const database = await staffDatabase();
+    const { data } = await database
+      .from("bookings")
+      .update(details)
+      .eq("id", id)
+      .select("id")
+      .throwOnError();
+    if (data.length === 0) throw new Mistake("This booking no longer exists. Go back to the list.");
+  });
+}
+
+export async function deleteBooking(id: string): Promise<Result> {
+  await requireStaff("owner", "manager");
+  const result = await save(async () => {
+    const database = await staffDatabase();
+    await database.from("bookings").delete().eq("id", id).throwOnError();
+  });
+  if (result.error) return result;
+  redirect("/admin/bookings");
+}
+
+export async function saveBookingRules(form: FormData) {
+  await requireStaff("owner", "manager");
+  return save(async () => {
+    const gap = whole(text(form, "gap_days"), "Free days", 0, 30);
+    if (gap === null) throw new Mistake("Enter the number of free days, or 0.");
+    const database = await staffDatabase();
+    await database
+      .from("rental_settings")
+      .update({ gap_days: gap, hold_before_deposit: form.has("hold_before_deposit") })
       .eq("id", true)
       .throwOnError();
   });
