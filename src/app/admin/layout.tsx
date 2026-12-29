@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { signOut } from "@/app/sign-in/actions";
 import { requireStaff, roles } from "@/lib/staff";
+import { SignOut } from "./sign-out";
+import { StaffNav } from "./staff-nav";
 
 export const metadata: Metadata = {
   title: "Staff",
@@ -29,12 +30,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           >
             View website
           </Link>
-          <form action={signOut}>
-                        <button className="min-h-11 cursor-pointer whitespace-nowrap underline-offset-4 hover:underline">
-              Sign out
-            </button>
-          </form>
+         <SignOut />
         </div>
+        {staff.role !== "editor" && <StaffNav />}
       </header>
       {children}
     </>
