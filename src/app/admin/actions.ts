@@ -322,3 +322,35 @@ export async function saveBookingRules(form: FormData) {
       .throwOnError();
   });
 }
+
+
+export async function changePassword(form: FormData) {
+  await requireStaff();
+  return save(async () => {
+    // Not trimmed: a space can be part of a password
+    const current = String(form.get("current") ?? "");
+    const next = String(form.get("next") ?? "");
+    if (!current) throw new Mistake("Enter your current password.");
+    if (next.length < 10) throw new Mistake("Use at least 10 characters for the new password.");
+    if (next === current) throw new Mistake("Choose a password that's different from the current one.");
+
+    const { auth } = await staffDatabase();
+    const { data } = await auth.getClaims();
+    const { error: refused } = await auth.signInWithPassword({
+      email: data?.claims.email ?? "",
+      password: current,
+    });
+    if (refused?.code === "invalid_credentials") {
+      throw new Mistake("The current password isn't right. Check it and try again.");
+    }
+    if (refused) throw refused;
+
+    const { error } = await auth.updateUser({ password: next });
+    if (error?.code === "weak_password") {
+      throw new Mistake("That password is too easy to guess. Choose another one.");
+    }
+    if (error) throw error;
+    // Anyone still using the old password has to sign in again
+    await auth.signOut({ scope: "others" });
+  });
+}

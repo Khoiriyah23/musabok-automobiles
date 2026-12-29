@@ -32,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
          <SignOut />
         </div>
-        {staff.role !== "editor" && <StaffNav />}
+        <StaffNav bookings={staff.role !== "editor"} />
       </header>
       {children}
     </>
