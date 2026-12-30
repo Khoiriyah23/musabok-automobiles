@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { PasswordField } from "@/components/password-field";
 import { signIn } from "./actions";
 
 const inputClass = "min-h-13 w-full rounded-lg border border-line bg-card px-4";
@@ -21,16 +22,7 @@ export function SignInForm() {
           className={inputClass}
         />
       </label>
-      <label className="grid gap-1">
-        Password
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className={inputClass}
-        />
-      </label>
+      <PasswordField label="Password" name="password" autoComplete="current-password" />
       <p role="alert" className="text-red-700 empty:hidden">
         {state.error}
       </p>
