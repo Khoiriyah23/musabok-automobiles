@@ -31,7 +31,7 @@ export default async function RentPage() {
                 <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-line">
                   {car.photos[0] && (
                     <Image
-                      unoptimized
+                                sizes="(min-width: 640px) 50vw, 100vw"
                       fill
                       loading={index < 2 ? "eager" : "lazy"}
                       src={`${car.photos[0]}?w=1400&h=875&fit=crop&auto=format`}

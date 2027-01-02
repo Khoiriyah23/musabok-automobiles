@@ -47,7 +47,7 @@ export function CarRow({ cars }: { cars: CarListItem[] }) {
             <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-line">
               {car.photo && (
                 <Image
-                  unoptimized
+                  sizes="(min-width: 720px) 560px, 78vw"
                   fill
                   src={`${car.photo}?w=1120&h=700&fit=crop&auto=format`}
                   alt={`${car.make} ${car.model} ${car.year}`}
