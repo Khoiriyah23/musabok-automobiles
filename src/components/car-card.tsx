@@ -12,7 +12,7 @@ export function CarCard({ car, heading: Heading = "h2", eager = false }: Props) 
       <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-line">
         {car.photo && (
           <Image
-            unoptimized
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             fill
             loading={eager ? "eager" : "lazy"}
             src={`${car.photo}?w=1000&h=625&fit=crop&auto=format`}

@@ -147,7 +147,7 @@ export function HomeStage({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <main className={styles.stage} data-home>
+    <div className={styles.stage} data-home>
       <section ref={heroRef} className={styles.hero} data-lights={lights} data-over-hero="">
         <svg width="0" height="0" className="absolute" aria-hidden="true">
           <filter id="bright-only" colorInterpolationFilters="sRGB">
@@ -200,6 +200,6 @@ export function HomeStage({ children }: { children: ReactNode }) {
         </div>
         {children}
       </section>
-    </main>
+    </div>
   );
 }
